@@ -211,6 +211,10 @@ export class EbayMarketplace extends BaseMarketplace {
           url: item.itemWebUrl || `https://www.ebay.com/itm/${item.itemId}`,
           images: images.length > 0 ? images : undefined,
           seller: item.seller?.username,
+          sellerFeedbackScore: item.seller?.feedbackScore,
+          sellerFeedbackPercentage: item.seller?.feedbackPercentage != null
+            ? parseFloat(item.seller.feedbackPercentage)
+            : undefined,
           marketplace: this.name,
           scrapedAt: new Date().toISOString(),
         });
