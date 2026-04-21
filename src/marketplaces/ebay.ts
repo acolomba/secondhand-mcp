@@ -180,10 +180,13 @@ export class EbayMarketplace extends BaseMarketplace {
   async getSellerReputation(username: string): Promise<SellerReputation> {
     const token = await this.getToken();
 
+    // The Browse API requires a non-empty 'q' parameter. We use a single
+    // character that matches broadly, combined with the sellers filter to
+    // narrow to this seller's listings only.
     const searchParams = new URLSearchParams({
-      q: '*',
-      filter: `sellers:{${username}}`,
+      q: 'a',
       limit: '1',
+      filter: `sellers:{${username}}`,
     });
 
     const response = await fetch(
@@ -209,6 +212,12 @@ export class EbayMarketplace extends BaseMarketplace {
     }
 
     const seller = items[0].seller ?? {};
+
+    // The sellers:{} filter silently ignores invalid usernames and returns
+    // unfiltered results. Verify the returned seller actually matches.
+    if (seller.username?.toLowerCase() !== username.toLowerCase()) {
+      throw new Error(`Seller "${username}" not found on eBay.`);
+    }
     const emptyPeriod = { positive: 0, neutral: 0, negative: 0 };
 
     return {
