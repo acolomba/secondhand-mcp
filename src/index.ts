@@ -409,6 +409,11 @@ function formatSingleResult(result: SearchResult, params: SearchParams, includeI
 
   for (const listing of sorted) {
     lines.push(`**${listing.price}** - ${listing.title}`);
+    if (listing.sellerFeedbackScore != null) {
+      lines.push(`   ⭐ Seller: ${listing.seller} (${listing.sellerFeedbackPercentage}% positive, score: ${listing.sellerFeedbackScore})`);
+    } else if (listing.seller) {
+      lines.push(`   👤 Seller: ${listing.seller}`);
+    }
     if (listing.location) {
       lines.push(`   📍 ${listing.location}`);
     }
@@ -449,6 +454,9 @@ function formatMultipleResults(results: SearchResult[], params: SearchParams, in
 
       for (const listing of sorted) {
         lines.push(`  • **${listing.price}** - ${listing.title}`);
+        if (listing.sellerFeedbackScore != null) {
+          lines.push(`    ⭐ Seller: ${listing.seller} (${listing.sellerFeedbackPercentage}% positive, score: ${listing.sellerFeedbackScore})`);
+        }
         if (listing.images && listing.images.length > 0) {
           if (includeImages) {
             lines.push(`    🖼️ Images: ${listing.images.join(' , ')}`);
