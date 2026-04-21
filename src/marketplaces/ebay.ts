@@ -9,9 +9,16 @@
 import { BaseMarketplace } from './base.js';
 import { SearchParams, SearchResult, Listing, ListingDetails } from '../types.js';
 
-const TOKEN_URL = 'https://api.ebay.com/identity/v1/oauth2/token';
-const BROWSE_API_URL = 'https://api.ebay.com/buy/browse/v1';
-const OAUTH_SCOPE = 'https://api.ebay.com/oauth/api_scope';
+const isSandbox = process.env.EBAY_SANDBOX === 'true';
+const TOKEN_URL = isSandbox
+  ? 'https://api.sandbox.ebay.com/identity/v1/oauth2/token'
+  : 'https://api.ebay.com/identity/v1/oauth2/token';
+const BROWSE_API_URL = isSandbox
+  ? 'https://api.sandbox.ebay.com/buy/browse/v1'
+  : 'https://api.ebay.com/buy/browse/v1';
+const OAUTH_SCOPE = isSandbox
+  ? 'https://api.ebay.com/oauth/api_scope'
+  : 'https://api.ebay.com/oauth/api_scope';
 
 const CONDITION_MAP: Record<string, string> = {
   new: 'NEW',
