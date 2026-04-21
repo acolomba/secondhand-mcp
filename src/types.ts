@@ -13,6 +13,8 @@ export interface Listing {
   url: string;
   images?: string[];
   seller?: string;
+  sellerFeedbackScore?: number;
+  sellerFeedbackPercentage?: number;
   condition?: string;
   marketplace: string;
   scrapedAt: string;
@@ -54,6 +56,36 @@ export interface ListingDetails {
   deliveryTypes?: string[];
   isShippingOffered?: boolean;
   url: string;
+}
+
+export interface FeedbackPeriod {
+  positive: number;
+  neutral: number;
+  negative: number;
+}
+
+export interface FeedbackComment {
+  text: string;
+  rating: 'positive' | 'neutral' | 'negative';
+  date: string;
+  item: string;
+}
+
+export interface SellerReputation {
+  username: string;
+  feedbackScore: number;
+  feedbackPercentage: number;
+  feedback: {
+    oneMonth: FeedbackPeriod;
+    sixMonths: FeedbackPeriod;
+    twelveMonths: FeedbackPeriod;
+  };
+  itemsSold: number;
+  memberSince: string;
+  storeName: string | null;
+  recentComments: FeedbackComment[];
+  profileUrl: string;
+  scrapedAt: string;
 }
 
 export interface MarketplaceConfig {
