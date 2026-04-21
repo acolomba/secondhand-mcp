@@ -15,7 +15,7 @@ import {
   Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 
-import { SearchParams, SearchResult, Listing, ListingDetails } from './types.js';
+import { SearchParams, SearchResult, Listing, ListingDetails, SellerReputation } from './types.js';
 import {
   initializeMarketplaces,
   getMarketplace,
@@ -140,6 +140,25 @@ const tools: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {}
+    }
+  },
+  {
+    name: 'get_seller_reputation',
+    description: 'Get seller reputation data for an eBay seller. Returns feedback score and positive feedback percentage from the Browse API. Use seller usernames from search results or listing details.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        username: {
+          type: 'string',
+          description: 'eBay seller username (from search results or listing details)'
+        },
+        marketplace: {
+          type: 'string',
+          description: 'Which marketplace (only "ebay" supported currently)',
+          default: 'ebay'
+        }
+      },
+      required: ['username']
     }
   }
 ];
@@ -378,6 +397,48 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       };
     }
 
+    case 'get_seller_reputation': {
+      const { username, marketplace: mpName } = args as {
+        username: string;
+        marketplace?: string;
+      };
+
+      if (!username) {
+        return {
+          content: [{ type: 'text', text: 'Missing required parameter: username' }],
+          isError: true,
+        };
+      }
+
+      const targetMp = mpName || 'ebay';
+      if (targetMp !== 'ebay') {
+        return {
+          content: [{ type: 'text', text: `Seller reputation is only supported for eBay currently. Got: ${targetMp}` }],
+          isError: true,
+        };
+      }
+
+      try {
+        const ebay = getMarketplace('ebay') as EbayMarketplace;
+        if (!ebay) {
+          return {
+            content: [{ type: 'text', text: 'eBay marketplace is not enabled.' }],
+            isError: true,
+          };
+        }
+
+        const reputation = await ebay.getSellerReputation(username);
+        return {
+          content: [{ type: 'text', text: formatSellerReputation(reputation) }],
+        };
+      } catch (error) {
+        return {
+          content: [{ type: 'text', text: `Error fetching seller reputation: ${error}` }],
+          isError: true,
+        };
+      }
+    }
+
     default:
       return {
         content: [{ type: 'text', text: `Unknown tool: ${name}` }],
@@ -509,6 +570,31 @@ function formatListingDetails(details: ListingDetails): string {
       lines.push(`   ${img}`);
     }
   }
+
+  return lines.join('\n');
+}
+
+function formatSellerReputation(rep: SellerReputation): string {
+  const lines = [
+    `👤 Seller: ${rep.username}`,
+    `🔗 ${rep.profileUrl}`,
+    '',
+    `⭐ Feedback Score: ${rep.feedbackScore}`,
+    `📊 Positive Feedback: ${rep.feedbackPercentage}%`,
+  ];
+
+  if (rep.itemsSold > 0) {
+    lines.push(`📦 Items Sold: ${rep.itemsSold}`);
+  }
+  if (rep.memberSince !== 'Unknown') {
+    lines.push(`📅 Member Since: ${rep.memberSince}`);
+  }
+  if (rep.storeName) {
+    lines.push(`🏪 Store: ${rep.storeName}`);
+  }
+
+  lines.push('');
+  lines.push('Note: Detailed feedback breakdown (by period, comments) is not available from the eBay Browse API.');
 
   return lines.join('\n');
 }

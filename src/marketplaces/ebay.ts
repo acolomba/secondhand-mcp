@@ -7,7 +7,7 @@
  */
 
 import { BaseMarketplace } from './base.js';
-import { SearchParams, SearchResult, Listing, ListingDetails } from '../types.js';
+import { SearchParams, SearchResult, Listing, ListingDetails, SellerReputation } from '../types.js';
 
 const isSandbox = process.env.EBAY_SANDBOX === 'true';
 const TOKEN_URL = isSandbox
@@ -175,6 +175,60 @@ export class EbayMarketplace extends BaseMarketplace {
     } catch {
       return false;
     }
+  }
+
+  async getSellerReputation(username: string): Promise<SellerReputation> {
+    const token = await this.getToken();
+
+    const searchParams = new URLSearchParams({
+      q: '*',
+      filter: `sellers:{${username}}`,
+      limit: '1',
+    });
+
+    const response = await fetch(
+      `${BROWSE_API_URL}/item_summary/search?${searchParams.toString()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US',
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errBody = await response.text();
+      throw new Error(`eBay API returned ${response.status}: ${errBody}`);
+    }
+
+    const data = (await response.json()) as any;
+    const items = data.itemSummaries ?? [];
+
+    if (items.length === 0) {
+      throw new Error(`No listings found for seller "${username}". The seller may not have active listings.`);
+    }
+
+    const seller = items[0].seller ?? {};
+    const emptyPeriod = { positive: 0, neutral: 0, negative: 0 };
+
+    return {
+      username,
+      feedbackScore: seller.feedbackScore ?? 0,
+      feedbackPercentage: seller.feedbackPercentage != null
+        ? parseFloat(seller.feedbackPercentage)
+        : 0,
+      feedback: {
+        oneMonth: { ...emptyPeriod },
+        sixMonths: { ...emptyPeriod },
+        twelveMonths: { ...emptyPeriod },
+      },
+      itemsSold: 0,
+      memberSince: 'Unknown',
+      storeName: null,
+      recentComments: [],
+      profileUrl: `https://www.ebay.com/usr/${username}`,
+      scrapedAt: new Date().toISOString(),
+    };
   }
 
   // ── Private helpers ──────────────────────────────────────────────
