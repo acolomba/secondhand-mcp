@@ -2,7 +2,7 @@
  * Base interface for all marketplace implementations
  */
 
-import { SearchParams, SearchResult, LocationCoordinates } from '../types.js';
+import { SearchParams, SearchResult, LocationCoordinates, SellerReputation } from '../types.js';
 
 export interface Marketplace {
   /** Unique identifier for this marketplace */
@@ -22,6 +22,9 @@ export interface Marketplace {
   
   /** Check if the marketplace is accessible */
   healthCheck(): Promise<boolean>;
+
+  /** Get seller reputation data (if supported) */
+  getSellerReputation?(username: string): Promise<SellerReputation>;
 }
 
 export abstract class BaseMarketplace implements Marketplace {
